@@ -165,8 +165,8 @@
 
         .scroll-reveal {
             opacity: 0;
-            transform: translateY(32px);
-            transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: translateY(24px);
+            transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .scroll-reveal.visible {
@@ -362,6 +362,8 @@
 
         .menu-wrapper {
             margin-top: 10px;
+            opacity: 1;
+            transform: none;
         }
 
         .menu-main-banner {
@@ -417,6 +419,17 @@
             justify-content: space-between;
             transition: transform 0.22s ease, background 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+        }
+
+        .item-card.card-anim {
+            opacity: 0;
+            transform: translateY(18px);
+            transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+
+        .item-card.card-anim.is-shown {
+            opacity: 1;
+            transform: translateY(0);
         }
 
         .item-card:hover {
@@ -940,7 +953,7 @@
             </div>
         </section>
 
-        <div id="cardapio" class="menu-wrapper scroll-reveal">
+        <div id="cardapio" class="menu-wrapper">
             <div class="menu-main-banner">
                 <div>
                     <h2>Nosso Cardápio</h2>
@@ -1118,9 +1131,34 @@
         let menuData = JSON.parse(JSON.stringify(defaultMenuData));
         let cart = [];
         let selectedBurger = null;
+        let revealObserver = null;
+        let cardObserver = null;
 
         function isSupabaseConfigured() {
             return SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_URL.includes("SUA_SUPABASE_URL");
+        }
+
+        function refreshScrollReveal() {
+            const revealEls = document.querySelectorAll('.scroll-reveal');
+            revealEls.forEach(el => {
+                const rect = el.getBoundingClientRect();
+                if (rect.top < window.innerHeight * 0.96 && rect.bottom > 0) {
+                    el.classList.add('visible');
+                }
+                if (revealObserver && !el.classList.contains('visible')) {
+                    revealObserver.observe(el);
+                }
+            });
+
+            const cards = document.querySelectorAll('.item-card.card-anim');
+            cards.forEach((card, idx) => {
+                const rect = card.getBoundingClientRect();
+                if (rect.top < window.innerHeight * 1.05 && rect.bottom > -40) {
+                    setTimeout(() => card.classList.add('is-shown'), Math.min(idx * 35, 280));
+                } else if (cardObserver && !card.classList.contains('is-shown')) {
+                    cardObserver.observe(card);
+                }
+            });
         }
 
         async function loadMenuFromCloud() {
@@ -1172,12 +1210,13 @@
             renderGrid('grid-pizzas-doces', menuData.pizzasDoces, false, FALLBACK_PIZZA_IMG);
             renderGrid('grid-hamburgueres', menuData.hamburgueres, true, FALLBACK_BURGER_IMG);
             renderGrid('grid-bebidas', menuData.bebidas, false, FALLBACK_DRINK_IMG);
+            refreshScrollReveal();
         }
 
         function renderGrid(elementId, items, isBurger, fallbackImg) {
             const container = document.getElementById(elementId);
             container.innerHTML = items.map(item => `
-                <div class="item-card">
+                <div class="item-card card-anim">
                     <div class="item-thumb-wrap">
                         <img
                             class="item-thumb"
@@ -1223,6 +1262,7 @@
                     sections[key].classList.add('hidden');
                 }
             }
+            refreshScrollReveal();
         }
 
         function switchAboutVisual(mode, btn) {
@@ -1281,19 +1321,28 @@
         }
 
         function initScrollEffects() {
-            const revealEls = document.querySelectorAll('.scroll-reveal');
             const header = document.getElementById('top-header');
             const card = document.getElementById('about-card-3d');
 
-            const observer = new IntersectionObserver((entries) => {
+            revealObserver = new IntersectionObserver((entries) => {
                 entries.forEach(entry => {
                     if (entry.isIntersecting) {
                         entry.target.classList.add('visible');
+                        revealObserver.unobserve(entry.target);
                     }
                 });
-            }, { threshold: 0.12 });
+            }, { threshold: 0.05 });
 
-            revealEls.forEach(el => observer.observe(el));
+            cardObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-shown');
+                        cardObserver.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.05 });
+
+            refreshScrollReveal();
 
             window.addEventListener('scroll', () => {
                 const scrollY = window.scrollY;
@@ -1308,6 +1357,7 @@
                     const delta = Math.max(Math.min((viewCenter - cardCenter) / viewCenter, 1), -1);
                     card.style.setProperty('--rx', `${(delta * 3.5).toFixed(2)}deg`);
                 }
+                refreshScrollReveal();
             }, { passive: true });
         }
 
