@@ -1058,7 +1058,9 @@
         const WHATSAPP_NUMBER = "5561998649167";
         const LOGO_SRC = "garagem_da_pizza_logo.png";
         const SPACE_SRC = "garagem_ambiente.jpg";
-        const STORAGE_KEY = "garagem_da_pizza_menu_v1";
+
+        const SUPABASE_URL = "https://davozwcahfjlcvjdyort.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_0n2N5zhLoowL4OmlWoLjzQ_ojtlu7I9";
 
         const FALLBACK_PIZZA_IMG = "https://cdn0.tudoreceitas.com/pt/posts/9/8/3/pizza_calabresa_e_mussarela_4389_600.jpg";
         const FALLBACK_BURGER_IMG = "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80";
@@ -1113,24 +1115,53 @@
             "Hambúrguer", "Bacon", "Cebola caramelizada", "Cheddar"
         ];
 
-        function loadMenuData() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (parsed && parsed.pizzasSalgadas && parsed.pizzasDoces && parsed.hamburgueres && parsed.bebidas) {
-                        return parsed;
-                    }
-                }
-            } catch (err) {
-                console.warn("Não foi possível ler o cardápio salvo:", err);
-            }
-            return JSON.parse(JSON.stringify(defaultMenuData));
-        }
-
-        let menuData = loadMenuData();
+        let menuData = JSON.parse(JSON.stringify(defaultMenuData));
         let cart = [];
         let selectedBurger = null;
+
+        function isSupabaseConfigured() {
+            return SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_URL.includes("SUA_SUPABASE_URL");
+        }
+
+        async function loadMenuFromCloud() {
+            if (!isSupabaseConfigured()) {
+                renderMenu();
+                return;
+            }
+            try {
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/menu_items?select=*&order=sort_order.asc,id.asc`, {
+                    headers: {
+                        "apikey": SUPABASE_ANON_KEY,
+                        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+                    }
+                });
+                if (!res.ok) throw new Error("Falha ao carregar itens.");
+                const rows = await res.json();
+                if (Array.isArray(rows) && rows.length > 0) {
+                    const grouped = {
+                        pizzasSalgadas: [],
+                        pizzasDoces: [],
+                        hamburgueres: [],
+                        bebidas: []
+                    };
+                    rows.forEach(r => {
+                        if (grouped[r.category]) {
+                            grouped[r.category].push({
+                                id: r.id,
+                                name: r.name,
+                                price: Number(r.price),
+                                desc: r.description,
+                                img: r.img
+                            });
+                        }
+                    });
+                    menuData = grouped;
+                }
+            } catch (err) {
+                console.warn("Usando cardápio padrão de contingência:", err);
+            }
+            renderMenu();
+        }
 
         function escapeSingleQuotes(str) {
             return String(str).replace(/'/g, "\\'");
@@ -1410,6 +1441,7 @@
         }
 
         renderMenu();
+        loadMenuFromCloud();
         initAbout3DEffect();
         initScrollEffects();
     </script>
