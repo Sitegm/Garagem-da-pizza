@@ -332,7 +332,7 @@
             <div class="admin-top-bar">
                 <div>
                     <h2>Gerenciamento do Cardápio</h2>
-                    <p style="font-size: 0.84rem; color: var(--text-muted);">As alterações salvam e refletem diretamente no <strong>index.html</strong>.</p>
+                    <p style="font-size: 0.84rem; color: var(--text-muted);">Salva na nuvem e atualiza o <strong>index.html</strong> para qualquer dispositivo.</p>
                 </div>
                 <div class="top-actions">
                     <a href="index.html" target="_blank" class="btn-outline">Abrir Cardápio Cliente</a>
@@ -385,7 +385,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="prod-file">Ou Enviar Foto do Dispositivo</label>
+                    <label for="prod-file">Ou Enviar Foto do Dispositivo (comprimida automaticamente)</label>
                     <input type="file" id="prod-file" accept="image/*" onchange="handleFileUpload(event)">
                 </div>
 
@@ -396,13 +396,13 @@
 
                 <div class="preview-box">
                     <img id="img-preview" src="https://cdn0.tudoreceitas.com/pt/posts/9/8/3/pizza_calabresa_e_mussarela_4389_600.jpg" alt="Prévia">
-                    <span style="font-size: 0.82rem; color: var(--text-muted);">Prévia da imagem do item</span>
+                    <span id="img-preview-info" style="font-size: 0.82rem; color: var(--text-muted);">Prévia da imagem do item</span>
                 </div>
 
                 <div class="actions-row">
                     <button type="button" class="btn-gold" id="btn-save" onclick="saveProduct()">Salvar Produto</button>
                     <button type="button" class="btn-outline" onclick="resetForm()">Limpar Campos</button>
-                    <button type="button" class="btn-outline" onclick="restoreDefaultMenu()">Restaurar Padrão</button>
+                    <button type="button" class="btn-outline" onclick="seedDefaultMenuIfEmpty()">Enviar Cardápio Padrão à Nuvem</button>
                 </div>
 
                 <h3 class="section-title">Produtos Cadastrados</h3>
@@ -412,7 +412,9 @@
     </div>
 
     <script>
-        const STORAGE_KEY = "garagem_da_pizza_menu_v1";
+        const SUPABASE_URL = "https://davozwcahfjlcvjdyort.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_0n2N5zhLoowL4OmlWoLjzQ_ojtlu7I9";
+        const TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/menu_items`;
 
         const ADMIN_USER = "admin";
         const ADMIN_PASS = "garagem123";
@@ -423,45 +425,45 @@
 
         const defaultMenuData = {
             pizzasSalgadas: [
-                { id: 1, name: "Calabresa", price: 30, desc: "Molho, mussarela, calabresa, cebola, azeitona e orégano", img: "https://cdn0.tudoreceitas.com/pt/posts/9/8/3/pizza_calabresa_e_mussarela_4389_600.jpg" },
-                { id: 2, name: "Frango", price: 30, desc: "Molho, mussarela, frango, tomate, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80" },
-                { id: 3, name: "Presunto", price: 30, desc: "Molho, mussarela, presunto, tomate, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=600&q=80" },
-                { id: 4, name: "Mussarela", price: 30, desc: "Molho, mussarela, tomate, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=600&q=80" },
-                { id: 5, name: "Portuguesa", price: 35, desc: "Molho, mussarela, tomate, presunto, ovos, milho, pimentão, azeitona e orégano", img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=600&q=80" },
-                { id: 6, name: "Moda do Chefe", price: 35, desc: "Molho, mussarela, frango, calabresa cubo, bacon, tomate, cebola, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1590947132387-155cc02f3212?auto=format&fit=crop&w=600&q=80" },
-                { id: 7, name: "Franbacon", price: 35, desc: "Molho, mussarela, frango, bacon, azeitona, tomate, catupiry e orégano", img: "https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=600&q=80" },
-                { id: 8, name: "Frango com Catupiry", price: 35, desc: "Molho, mussarela, frango, tomate, milho, azeitona, catupiry e orégano", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80" },
-                { id: 9, name: "Moda Mista", price: 35, desc: "Molho, mussarela, frango, presunto, calabresa, bacon, tomate, ervilha, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1590947132387-155cc02f3212?auto=format&fit=crop&w=600&q=80" },
-                { id: 10, name: "Palmito", price: 35, desc: "Molho, mussarela, palmito, tomate, milho, cebola, azeitona e orégano", img: "https://images.unsplash.com/photo-1541745537411-b8046dc6d66c?auto=format&fit=crop&w=600&q=80" },
-                { id: 11, name: "Bacon", price: 40, desc: "Molho, mussarela, bacon, tomate, cebola, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=600&q=80" },
-                { id: 12, name: "Atum", price: 40, desc: "Molho, mussarela, atum, tomate, cebola, pimentão, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=600&q=80" },
-                { id: 13, name: "Carne Seca", price: 40, desc: "Molho, mussarela, carne desfiada, banana da terra, milho, azeitona e barbecue", img: "https://images.unsplash.com/photo-1593560708920-61dd98c46a4f?auto=format&fit=crop&w=600&q=80" },
-                { id: 14, name: "Carne de Sol", price: 40, desc: "Molho, mussarela, carne de sol, tomate, milho, pimentão, cebola, azeitona e orégano", img: "https://images.unsplash.com/photo-1593560708920-61dd98c46a4f?auto=format&fit=crop&w=600&q=80" }
+                { name: "Calabresa", price: 30, desc: "Molho, mussarela, calabresa, cebola, azeitona e orégano", img: "https://cdn0.tudoreceitas.com/pt/posts/9/8/3/pizza_calabresa_e_mussarela_4389_600.jpg" },
+                { name: "Frango", price: 30, desc: "Molho, mussarela, frango, tomate, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80" },
+                { name: "Presunto", price: 30, desc: "Molho, mussarela, presunto, tomate, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=600&q=80" },
+                { name: "Mussarela", price: 30, desc: "Molho, mussarela, tomate, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=600&q=80" },
+                { name: "Portuguesa", price: 35, desc: "Molho, mussarela, tomate, presunto, ovos, milho, pimentão, azeitona e orégano", img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=600&q=80" },
+                { name: "Moda do Chefe", price: 35, desc: "Molho, mussarela, frango, calabresa cubo, bacon, tomate, cebola, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1590947132387-155cc02f3212?auto=format&fit=crop&w=600&q=80" },
+                { name: "Franbacon", price: 35, desc: "Molho, mussarela, frango, bacon, azeitona, tomate, catupiry e orégano", img: "https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=600&q=80" },
+                { name: "Frango com Catupiry", price: 35, desc: "Molho, mussarela, frango, tomate, milho, azeitona, catupiry e orégano", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80" },
+                { name: "Moda Mista", price: 35, desc: "Molho, mussarela, frango, presunto, calabresa, bacon, tomate, ervilha, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1590947132387-155cc02f3212?auto=format&fit=crop&w=600&q=80" },
+                { name: "Palmito", price: 35, desc: "Molho, mussarela, palmito, tomate, milho, cebola, azeitona e orégano", img: "https://images.unsplash.com/photo-1541745537411-b8046dc6d66c?auto=format&fit=crop&w=600&q=80" },
+                { name: "Bacon", price: 40, desc: "Molho, mussarela, bacon, tomate, cebola, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=600&q=80" },
+                { name: "Atum", price: 40, desc: "Molho, mussarela, atum, tomate, cebola, pimentão, milho, azeitona e orégano", img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=600&q=80" },
+                { name: "Carne Seca", price: 40, desc: "Molho, mussarela, carne desfiada, banana da terra, milho, azeitona e barbecue", img: "https://images.unsplash.com/photo-1593560708920-61dd98c46a4f?auto=format&fit=crop&w=600&q=80" },
+                { name: "Carne de Sol", price: 40, desc: "Molho, mussarela, carne de sol, tomate, milho, pimentão, cebola, azeitona e orégano", img: "https://images.unsplash.com/photo-1593560708920-61dd98c46a4f?auto=format&fit=crop&w=600&q=80" }
             ],
             pizzasDoces: [
-                { id: 15, name: "Banana com Canela", price: 30, desc: "Mussarela, banana, leite condensado e canela", img: "https://images.unsplash.com/photo-1548365328-8c6db3220e4c?auto=format&fit=crop&w=600&q=80" },
-                { id: 16, name: "Chocolate", price: 30, desc: "Mussarela, chocolate e leite condensado", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80" },
-                { id: 17, name: "Prestígio", price: 32, desc: "Mussarela, chocolate, leite condensado e coco ralado", img: "https://images.unsplash.com/photo-1548365328-8c6db3220e4c?auto=format&fit=crop&w=600&q=80" }
+                { name: "Banana com Canela", price: 30, desc: "Mussarela, banana, leite condensado e canela", img: "https://images.unsplash.com/photo-1548365328-8c6db3220e4c?auto=format&fit=crop&w=600&q=80" },
+                { name: "Chocolate", price: 30, desc: "Mussarela, chocolate e leite condensado", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80" },
+                { name: "Prestígio", price: 32, desc: "Mussarela, chocolate, leite condensado e coco ralado", img: "https://images.unsplash.com/photo-1548365328-8c6db3220e4c?auto=format&fit=crop&w=600&q=80" }
             ],
             hamburgueres: [
-                { id: 18, name: "Tradicional", price: 25, desc: "Pão, carne, tomate, alface", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80" },
-                { id: 19, name: "X-Burguer", price: 28, desc: "Pão, carne, queijo, tomate, alface", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=600&q=80" },
-                { id: 20, name: "X-Salada", price: 30, desc: "Pão, carne, queijo, alface, tomate, cebola roxa", img: "https://images.unsplash.com/photo-1572802419224-296b0aeee0d9?auto=format&fit=crop&w=600&q=80" },
-                { id: 21, name: "X-Egg", price: 30, desc: "Pão, carne, queijo, ovo frito, alface, tomate", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=600&q=80" },
-                { id: 22, name: "X-Frango", price: 30, desc: "Pão, peito de frango desfiado, queijo, alface, tomate, maionese da casa", img: "https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=600&q=80" },
-                { id: 23, name: "X-Bacon", price: 32, desc: "Pão, carne, queijo, bacon, tomate, alface", img: "https://images.unsplash.com/photo-1553979455-aa229fd3fd16?auto=format&fit=crop&w=600&q=80" },
-                { id: 24, name: "X-Calabresa", price: 35, desc: "Pão, carne, queijo, calabresa acebolada, alface, tomate", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80" },
-                { id: 25, name: "Veggie Burger", price: 38, desc: "Pão australiano, hambúrguer de grão de bico, queijo prato, alface, tomate, cebola caramelizada", img: "https://images.unsplash.com/photo-1520072959219-c595dc870360?auto=format&fit=crop&w=600&q=80" },
-                { id: 26, name: "Duplo Burguer", price: 42, desc: "Pão, duas carnes, queijo cheddar, bacon, alface, tomate", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?auto=format&fit=crop&w=600&q=80" }
+                { name: "Tradicional", price: 25, desc: "Pão, carne, tomate, alface", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80" },
+                { name: "X-Burguer", price: 28, desc: "Pão, carne, queijo, tomate, alface", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=600&q=80" },
+                { name: "X-Salada", price: 30, desc: "Pão, carne, queijo, alface, tomate, cebola roxa", img: "https://images.unsplash.com/photo-1572802419224-296b0aeee0d9?auto=format&fit=crop&w=600&q=80" },
+                { name: "X-Egg", price: 30, desc: "Pão, carne, queijo, ovo frito, alface, tomate", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=600&q=80" },
+                { name: "X-Frango", price: 30, desc: "Pão, peito de frango desfiado, queijo, alface, tomate, maionese da casa", img: "https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=600&q=80" },
+                { name: "X-Bacon", price: 32, desc: "Pão, carne, queijo, bacon, tomate, alface", img: "https://images.unsplash.com/photo-1553979455-aa229fd3fd16?auto=format&fit=crop&w=600&q=80" },
+                { name: "X-Calabresa", price: 35, desc: "Pão, carne, queijo, calabresa acebolada, alface, tomate", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80" },
+                { name: "Veggie Burger", price: 38, desc: "Pão australiano, hambúrguer de grão de bico, queijo prato, alface, tomate, cebola caramelizada", img: "https://images.unsplash.com/photo-1520072959219-c595dc870360?auto=format&fit=crop&w=600&q=80" },
+                { name: "Duplo Burguer", price: 42, desc: "Pão, duas carnes, queijo cheddar, bacon, alface, tomate", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?auto=format&fit=crop&w=600&q=80" }
             ],
             bebidas: [
-                { id: 27, name: "Água Mineral sem Gás", price: 5, desc: "Garrafa 500ml gelada", img: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=600&q=80" },
-                { id: 28, name: "Água Mineral com Gás", price: 6, desc: "Garrafa 500ml gelada", img: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=600&q=80" },
-                { id: 29, name: "Refrigerante Lata", price: 7, desc: "350ml bem gelado (consulte sabores no WhatsApp)", img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=600&q=80" },
-                { id: 30, name: "Suco Natural", price: 9, desc: "Copo 400ml feito na hora", img: "https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=600&q=80" },
-                { id: 31, name: "Cerveja Long Neck", price: 10, desc: "330ml trincando", img: "https://images.unsplash.com/photo-1535958636474-b021ee887b13?auto=format&fit=crop&w=600&q=80" },
-                { id: 32, name: "Chopp da Garagem", price: 12, desc: "Caneca 473ml bem tirada e gelada", img: "https://images.unsplash.com/photo-1518176258769-f227c798150e?auto=format&fit=crop&w=600&q=80" },
-                { id: 33, name: "Refrigerante 2 Litros", price: 14, desc: "Ideal para acompanhar sua pizza ou combo", img: "https://images.unsplash.com/photo-1581636625402-29b2a704ef13?auto=format&fit=crop&w=600&q=80" }
+                { name: "Água Mineral sem Gás", price: 5, desc: "Garrafa 500ml gelada", img: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=600&q=80" },
+                { name: "Água Mineral com Gás", price: 6, desc: "Garrafa 500ml gelada", img: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=600&q=80" },
+                { name: "Refrigerante Lata", price: 7, desc: "350ml bem gelado (consulte sabores no WhatsApp)", img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=600&q=80" },
+                { name: "Suco Natural", price: 9, desc: "Copo 400ml feito na hora", img: "https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=600&q=80" },
+                { name: "Cerveja Long Neck", price: 10, desc: "330ml trincando", img: "https://images.unsplash.com/photo-1535958636474-b021ee887b13?auto=format&fit=crop&w=600&q=80" },
+                { name: "Chopp da Garagem", price: 12, desc: "Caneca 473ml bem tirada e gelada", img: "https://images.unsplash.com/photo-1518176258769-f227c798150e?auto=format&fit=crop&w=600&q=80" },
+                { name: "Refrigerante 2 Litros", price: 14, desc: "Ideal para acompanhar sua pizza ou combo", img: "https://images.unsplash.com/photo-1581636625402-29b2a704ef13?auto=format&fit=crop&w=600&q=80" }
             ]
         };
 
@@ -472,34 +474,75 @@
             bebidas: "Bebidas"
         };
 
-        function loadMenuData() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (parsed && parsed.pizzasSalgadas && parsed.pizzasDoces && parsed.hamburgueres && parsed.bebidas) {
-                        return parsed;
-                    }
-                }
-            } catch (err) {
-                console.warn("Erro ao carregar cardápio:", err);
-            }
-            return JSON.parse(JSON.stringify(defaultMenuData));
-        }
-
-        function persistMenuData() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(menuData));
-            } catch (err) {
-                alert("Imagem muito grande para o armazenamento local do navegador. Use uma URL ou imagem menor.");
-            }
-        }
-
-        let menuData = loadMenuData();
-        let editingProductRef = null;
+        let cloudItems = [];
+        let editingId = null;
         let uploadedImageDataUrl = "";
 
-        function loginAdmin() {
+        function isSupabaseConfigured() {
+            return SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_URL.includes("SUA_SUPABASE_URL");
+        }
+
+        function getHeaders(prefer = "") {
+            const headers = {
+                "apikey": SUPABASE_ANON_KEY,
+                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+                "Content-Type": "application/json"
+            };
+            if (prefer) headers["Prefer"] = prefer;
+            return headers;
+        }
+
+        async function fetchCloudItems() {
+            if (!isSupabaseConfigured()) {
+                alert("Configure SUPABASE_URL no admin.html antes de usar.");
+                return [];
+            }
+            const res = await fetch(`${TABLE_ENDPOINT}?select=*&order=sort_order.asc,id.asc`, {
+                headers: getHeaders()
+            });
+            if (!res.ok) throw new Error("Falha ao buscar itens na nuvem.");
+            return await res.json();
+        }
+
+        async function seedDefaultMenuIfEmpty() {
+            if (!isSupabaseConfigured()) {
+                alert("Configure SUPABASE_URL primeiro.");
+                return;
+            }
+            if (!confirm("Enviar os itens iniciais do cardápio padrão para o Supabase?")) return;
+
+            const payload = [];
+            let order = 1;
+            Object.keys(defaultMenuData).forEach(cat => {
+                defaultMenuData[cat].forEach(item => {
+                    payload.push({
+                        category: cat,
+                        name: item.name,
+                        price: item.price,
+                        description: item.desc,
+                        img: item.img,
+                        sort_order: order++
+                    });
+                });
+            });
+
+            const res = await fetch(TABLE_ENDPOINT, {
+                method: "POST",
+                headers: getHeaders("return=minimal"),
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                alert("Erro ao enviar cardápio padrão. Verifique as políticas SQL no Supabase.");
+                return;
+            }
+
+            cloudItems = await fetchCloudItems();
+            renderItemsList();
+            alert("Cardápio padrão enviado à nuvem com sucesso!");
+        }
+
+        async function loginAdmin() {
             const userVal = document.getElementById('admin-user').value.trim();
             const passVal = document.getElementById('admin-pass').value;
             const errEl = document.getElementById('login-error');
@@ -509,14 +552,19 @@
                 document.getElementById('login-box').classList.add('hidden');
                 document.getElementById('dashboard').classList.remove('hidden');
                 document.getElementById('btn-logout').classList.remove('hidden');
-                renderItemsList();
+                try {
+                    cloudItems = await fetchCloudItems();
+                    renderItemsList();
+                } catch (err) {
+                    alert("Não foi possível conectar ao Supabase. Confira URL e tabela.");
+                }
             } else {
                 errEl.innerText = "Usuário ou senha incorretos.";
             }
         }
 
         function logoutAdmin() {
-            editingProductRef = null;
+            editingId = null;
             uploadedImageDataUrl = "";
             document.getElementById('admin-pass').value = "";
             document.getElementById('login-box').classList.remove('hidden');
@@ -525,39 +573,78 @@
             resetForm();
         }
 
-        function handleFileUpload(event) {
+        function compressImageFile(file, maxWidth = 800, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+                        const canvas = document.createElement("canvas");
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL("image/jpeg", quality));
+                    };
+                    img.onerror = reject;
+                    img.src = event.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleFileUpload(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                uploadedImageDataUrl = e.target.result;
+            const infoEl = document.getElementById('img-preview-info');
+            infoEl.innerText = "Otimizando imagem...";
+            try {
+                uploadedImageDataUrl = await compressImageFile(file, 800, 0.72);
                 document.getElementById('prod-img-url').value = "";
                 document.getElementById('img-preview').src = uploadedImageDataUrl;
-            };
-            reader.readAsDataURL(file);
+                const approxKb = Math.round((uploadedImageDataUrl.length * 3) / 4 / 1024);
+                infoEl.innerText = `Imagem otimizada (~${approxKb} KB) pronta.`;
+            } catch (err) {
+                infoEl.innerText = "Erro ao carregar imagem.";
+            }
         }
 
         function updateImagePreview() {
             const urlVal = document.getElementById('prod-img-url').value.trim();
             const preview = document.getElementById('img-preview');
+            const infoEl = document.getElementById('img-preview-info');
             if (urlVal) {
                 uploadedImageDataUrl = "";
                 preview.src = urlVal;
+                infoEl.innerText = "Usando link de imagem informado.";
             } else if (uploadedImageDataUrl) {
                 preview.src = uploadedImageDataUrl;
             } else {
                 preview.src = FALLBACK_PIZZA_IMG;
+                infoEl.innerText = "Prévia da imagem do item";
             }
         }
 
-        function saveProduct() {
+        async function saveProduct() {
+            if (!isSupabaseConfigured()) {
+                alert("Configure SUPABASE_URL no admin.html.");
+                return;
+            }
+
             const category = document.getElementById('prod-category').value;
             const name = document.getElementById('prod-name').value.trim();
             const price = parseFloat(document.getElementById('prod-price').value);
-            const desc = document.getElementById('prod-desc').value.trim();
+            const description = document.getElementById('prod-desc').value.trim();
             const urlInput = document.getElementById('prod-img-url').value.trim();
 
-            if (!name || isNaN(price) || price < 0 || !desc) {
+            if (!name || isNaN(price) || price < 0 || !description) {
                 alert("Preencha Categoria, Nome, Preço válido e Descrição.");
                 return;
             }
@@ -569,58 +656,48 @@
                 else finalImg = FALLBACK_PIZZA_IMG;
             }
 
-            if (editingProductRef) {
-                const oldList = menuData[editingProductRef.category] || [];
-                const idx = oldList.findIndex(item => item.id === editingProductRef.id);
-                if (idx > -1) {
-                    const existingItem = oldList[idx];
-                    oldList.splice(idx, 1);
-                    menuData[category].push({
-                        id: existingItem.id,
-                        name,
-                        price,
-                        desc,
-                        img: finalImg
+            const itemPayload = { category, name, price, description, img: finalImg };
+
+            try {
+                if (editingId !== null) {
+                    const res = await fetch(`${TABLE_ENDPOINT}?id=eq.${editingId}`, {
+                        method: "PATCH",
+                        headers: getHeaders("return=minimal"),
+                        body: JSON.stringify(itemPayload)
                     });
+                    if (!res.ok) throw new Error("Erro ao atualizar produto.");
+                } else {
+                    itemPayload.sort_order = cloudItems.length + 1;
+                    const res = await fetch(TABLE_ENDPOINT, {
+                        method: "POST",
+                        headers: getHeaders("return=minimal"),
+                        body: JSON.stringify(itemPayload)
+                    });
+                    if (!res.ok) throw new Error("Erro ao salvar produto.");
                 }
-                editingProductRef = null;
-            } else {
-                const allIds = [
-                    ...menuData.pizzasSalgadas,
-                    ...menuData.pizzasDoces,
-                    ...menuData.hamburgueres,
-                    ...menuData.bebidas
-                ].map(i => i.id);
-                const nextId = allIds.length > 0 ? Math.max(...allIds) + 1 : 1;
 
-                menuData[category].push({
-                    id: nextId,
-                    name,
-                    price,
-                    desc,
-                    img: finalImg
-                });
+                cloudItems = await fetchCloudItems();
+                renderItemsList();
+                resetForm();
+                alert("Salvo na nuvem! Qualquer dispositivo que abrir o cardápio verá agora.");
+            } catch (err) {
+                alert(err.message || "Erro ao salvar na nuvem.");
             }
-
-            persistMenuData();
-            renderItemsList();
-            resetForm();
-            alert("Alteração salva! O index.html já usa esses dados.");
         }
 
-        function startEditProduct(category, id) {
-            const item = (menuData[category] || []).find(i => i.id === id);
+        function startEditProduct(id) {
+            const item = cloudItems.find(i => i.id === id);
             if (!item) return;
 
-            editingProductRef = { category, id };
+            editingId = item.id;
             uploadedImageDataUrl = "";
 
             document.getElementById('form-title').innerText = `Editando: ${item.name}`;
             document.getElementById('btn-save').innerText = "Salvar Alterações";
-            document.getElementById('prod-category').value = category;
+            document.getElementById('prod-category').value = item.category;
             document.getElementById('prod-name').value = item.name;
             document.getElementById('prod-price').value = item.price;
-            document.getElementById('prod-desc').value = item.desc;
+            document.getElementById('prod-desc').value = item.description;
             document.getElementById('prod-file').value = "";
 
             if (item.img && item.img.startsWith("data:")) {
@@ -631,21 +708,28 @@
             }
 
             document.getElementById('img-preview').src = item.img || FALLBACK_PIZZA_IMG;
+            document.getElementById('img-preview-info').innerText = "Editando item da nuvem.";
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function deleteProduct(category, id) {
+        async function deleteProduct(id) {
             if (!confirm("Deseja realmente excluir este produto?")) return;
-            menuData[category] = (menuData[category] || []).filter(item => item.id !== id);
-            if (editingProductRef && editingProductRef.category === category && editingProductRef.id === id) {
-                resetForm();
+            try {
+                const res = await fetch(`${TABLE_ENDPOINT}?id=eq.${id}`, {
+                    method: "DELETE",
+                    headers: getHeaders("return=minimal")
+                });
+                if (!res.ok) throw new Error("Erro ao excluir produto.");
+                if (editingId === id) resetForm();
+                cloudItems = await fetchCloudItems();
+                renderItemsList();
+            } catch (err) {
+                alert(err.message || "Erro ao excluir.");
             }
-            persistMenuData();
-            renderItemsList();
         }
 
         function resetForm() {
-            editingProductRef = null;
+            editingId = null;
             uploadedImageDataUrl = "";
             document.getElementById('form-title').innerText = "Adicionar Novo Produto";
             document.getElementById('btn-save').innerText = "Salvar Produto";
@@ -655,41 +739,31 @@
             document.getElementById('prod-img-url').value = "";
             document.getElementById('prod-file').value = "";
             document.getElementById('img-preview').src = FALLBACK_PIZZA_IMG;
-        }
-
-        function restoreDefaultMenu() {
-            if (!confirm("Restaurar o cardápio inicial padrão?")) return;
-            menuData = JSON.parse(JSON.stringify(defaultMenuData));
-            persistMenuData();
-            resetForm();
-            renderItemsList();
+            document.getElementById('img-preview-info').innerText = "Prévia da imagem do item";
         }
 
         function renderItemsList() {
             const container = document.getElementById('items-list');
-            const rows = [];
+            if (!cloudItems.length) {
+                container.innerHTML = "<p style='color: var(--text-muted); font-size: 0.85rem;'>Nenhum item na nuvem ainda. Clique em 'Enviar Cardápio Padrão à Nuvem' ou adicione um novo produto acima.</p>";
+                return;
+            }
 
-            Object.keys(categoryLabels).forEach(catKey => {
-                (menuData[catKey] || []).forEach(item => {
-                    rows.push(`
-                        <div class="item-row">
-                            <div class="item-left">
-                                <img src="${item.img}" alt="${item.name}" onerror="this.src='${FALLBACK_PIZZA_IMG}'">
-                                <div>
-                                    <h4>${item.name} — R$ ${Number(item.price).toFixed(2).replace('.', ',')}</h4>
-                                    <small>${categoryLabels[catKey]} • ${item.desc}</small>
-                                </div>
-                            </div>
-                            <div class="item-btns">
-                                <button type="button" class="btn-outline" onclick="startEditProduct('${catKey}', ${item.id})">Editar</button>
-                                <button type="button" class="btn-danger" onclick="deleteProduct('${catKey}', ${item.id})">Excluir</button>
-                            </div>
+            container.innerHTML = cloudItems.map(item => `
+                <div class="item-row">
+                    <div class="item-left">
+                        <img src="${item.img}" alt="${item.name}" onerror="this.src='${FALLBACK_PIZZA_IMG}'">
+                        <div>
+                            <h4>${item.name} — R$ ${Number(item.price).toFixed(2).replace('.', ',')}</h4>
+                            <small>${categoryLabels[item.category] || item.category} • ${item.description}</small>
                         </div>
-                    `);
-                });
-            });
-
-            container.innerHTML = rows.join('') || "<p style='color: var(--text-muted); font-size: 0.85rem;'>Nenhum item cadastrado.</p>";
+                    </div>
+                    <div class="item-btns">
+                        <button type="button" class="btn-outline" onclick="startEditProduct(${item.id})">Editar</button>
+                        <button type="button" class="btn-danger" onclick="deleteProduct(${item.id})">Excluir</button>
+                    </div>
+                </div>
+            `).join('');
         }
     </script>
 </body>
