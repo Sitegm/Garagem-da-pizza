@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Garagem da Pizza - Bar e Pizzaria | Cardápio Digital</title>
+    <meta name="description" content="Cardápio digital da Garagem da Pizza - Bar e Pizzaria no Setor Divinópolis. Pizzas salgadas, pizzas doces, hambúrgueres artesanais e bebidas com pedido rápido pelo WhatsApp.">
+    <meta property="og:title" content="Garagem da Pizza - Bar e Pizzaria | Cardápio Digital">
+    <meta property="og:description" content="Escolha suas pizzas, hambúrgueres e bebidas e faça seu pedido direto pelo WhatsApp!">
+    <meta property="og:type" content="website">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Oswald:wght@500;700&family=Poppins:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
@@ -392,6 +396,16 @@
             color: var(--text-muted);
         }
 
+        .delivery-badge {
+            background: rgba(22, 13, 8, 0.85);
+            border: 1px solid var(--accent-gold);
+            color: var(--accent-gold-bright);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
         .section-title {
             font-family: 'Oswald', sans-serif;
             font-size: 1.55rem;
@@ -719,8 +733,8 @@
             display: flex;
             flex-direction: column;
             gap: 12px;
-            margin-bottom: 20px;
-            max-height: 250px;
+            margin-bottom: 14px;
+            max-height: 230px;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
         }
@@ -763,6 +777,33 @@
             cursor: pointer;
             font-weight: bold;
             font-size: 1rem;
+        }
+
+        .order-summary-box {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 15px;
+        }
+
+        .summary-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .summary-line.total-line {
+            border-top: 1px dashed var(--border-color);
+            padding-top: 8px;
+            margin-top: 6px;
+            margin-bottom: 0;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.3rem;
+            color: var(--accent-gold);
         }
 
         .form-group {
@@ -959,6 +1000,7 @@
                     <h2>Nosso Cardápio</h2>
                     <p>Selecione os itens abaixo e finalize seu pedido direto no WhatsApp.</p>
                 </div>
+                <div class="delivery-badge">🛵 Taxa de entrega: R$ 5,00</div>
             </div>
 
             <div id="sec-pizzas-salgadas" class="category-section">
@@ -1001,7 +1043,7 @@
 
     <div class="cart-bar">
         <div class="cart-info">
-            <span class="cart-count" id="cart-count">0 itens selecionados</span>
+            <span class="cart-count" id="cart-count">0 itens selecionados • Entrega: R$ 5,00</span>
             <span class="cart-total" id="cart-total">Total: R$ 0,00</span>
         </div>
         <button class="view-cart-btn" onclick="openCartModal()">
@@ -1032,8 +1074,19 @@
 
             <div class="cart-items-list" id="cart-items-container"></div>
 
-            <div style="text-align: right; font-family: 'Oswald', sans-serif; font-size: 1.3rem; color: var(--accent-gold); margin-bottom: 15px;" id="modal-total">
-                Total: R$ 0,00
+            <div class="order-summary-box">
+                <div class="summary-line">
+                    <span>Subtotal dos itens:</span>
+                    <span id="modal-subtotal">R$ 0,00</span>
+                </div>
+                <div class="summary-line">
+                    <span>Taxa de entrega:</span>
+                    <span id="modal-delivery">R$ 5,00</span>
+                </div>
+                <div class="summary-line total-line">
+                    <span>Total com entrega:</span>
+                    <span id="modal-total">R$ 0,00</span>
+                </div>
             </div>
 
             <div class="form-group">
@@ -1071,6 +1124,7 @@
         const WHATSAPP_NUMBER = "5561998649167";
         const LOGO_SRC = "garagem_da_pizza_logo.png";
         const SPACE_SRC = "garagem_ambiente.jpg";
+        const DELIVERY_FEE = 5.00;
 
         const SUPABASE_URL = "https://davozwcahfjlcvjdyort.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_0n2N5zhLoowL4OmlWoLjzQ_ojtlu7I9";
@@ -1133,6 +1187,10 @@
         let selectedBurger = null;
         let revealObserver = null;
         let cardObserver = null;
+
+        function formatBRL(value) {
+            return `R$ ${Number(value).toFixed(2).replace('.', ',')}`;
+        }
 
         function isSupabaseConfigured() {
             return SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_URL.includes("SUA_SUPABASE_URL");
@@ -1230,7 +1288,7 @@
                         <div>
                             <div class="item-header">
                                 <span class="item-name">${item.name}</span>
-                                <span class="item-price">R$ ${Number(item.price).toFixed(2).replace('.', ',')}</span>
+                                <span class="item-price">${formatBRL(item.price)}</span>
                             </div>
                             <p class="item-desc">${item.desc}</p>
                         </div>
@@ -1409,14 +1467,26 @@
             renderCartModalItems();
         }
 
-        function updateCartUI() {
+        function getCartTotals() {
             const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
-            const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const itemsSubtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const delivery = totalItems > 0 ? DELIVERY_FEE : 0;
+            const grandTotal = itemsSubtotal + delivery;
+            return { totalItems, itemsSubtotal, delivery, grandTotal };
+        }
 
-            document.getElementById('cart-count').innerText = `${totalItems} ${totalItems === 1 ? 'item selecionado' : 'itens selecionados'}`;
-            const formattedTotal = `Total: R$ ${totalPrice.toFixed(2).replace('.', ',')}`;
-            document.getElementById('cart-total').innerText = formattedTotal;
-            document.getElementById('modal-total').innerText = formattedTotal;
+        function updateCartUI() {
+            const { totalItems, itemsSubtotal, delivery, grandTotal } = getCartTotals();
+
+            const itemLabel = `${totalItems} ${totalItems === 1 ? 'item selecionado' : 'itens selecionados'}`;
+            document.getElementById('cart-count').innerText = totalItems > 0
+                ? `${itemLabel} + ${formatBRL(delivery)} entrega`
+                : `${itemLabel} • Entrega: ${formatBRL(DELIVERY_FEE)}`;
+
+            document.getElementById('cart-total').innerText = `Total: ${formatBRL(grandTotal)}`;
+            document.getElementById('modal-subtotal').innerText = formatBRL(itemsSubtotal);
+            document.getElementById('modal-delivery').innerText = formatBRL(delivery);
+            document.getElementById('modal-total').innerText = formatBRL(grandTotal);
         }
 
         function openCartModal() {
@@ -1424,6 +1494,7 @@
                 alert("Seu carrinho está vazio! Escolha algum item do cardápio primeiro.");
                 return;
             }
+            updateCartUI();
             renderCartModalItems();
             document.getElementById('cart-modal').classList.add('open');
         }
@@ -1444,7 +1515,7 @@
                     <div class="cart-item-details">
                         <h4>${item.qty}x ${item.name}</h4>
                         ${item.addons ? `<small>+ Adicionais: ${item.addons}</small>` : ''}
-                        <small style="color: var(--text-muted);">R$ ${(item.price * item.qty).toFixed(2).replace('.', ',')}</small>
+                        <small style="color: var(--text-muted);">${formatBRL(item.price * item.qty)}</small>
                     </div>
                     <div class="qty-controls">
                         <button class="qty-btn" onclick="changeQty(${idx}, -1)">-</button>
@@ -1466,6 +1537,8 @@
                 return;
             }
 
+            const { itemsSubtotal, delivery, grandTotal } = getCartTotals();
+
             let message = `*NOVO PEDIDO - GARAGEM DA PIZZA*\n\n`;
             message += `*Cliente:* ${name}\n`;
             message += `*Endereço:* ${address}\n`;
@@ -1473,17 +1546,17 @@
             if (notes) message += `*Obs:* ${notes}\n`;
             message += `\n*ITENS DO PEDIDO:*\n`;
 
-            let total = 0;
             cart.forEach(item => {
                 const subtotal = item.price * item.qty;
-                total += subtotal;
-                message += `• *${item.qty}x ${item.name}* - R$ ${subtotal.toFixed(2).replace('.', ',')}\n`;
+                message += `• *${item.qty}x ${item.name}* - ${formatBRL(subtotal)}\n`;
                 if (item.addons) {
                     message += `   _Adicionais: ${item.addons}_\n`;
                 }
             });
 
-            message += `\n*TOTAL: R$ ${total.toFixed(2).replace('.', ',')}*`;
+            message += `\n*Subtotal:* ${formatBRL(itemsSubtotal)}`;
+            message += `\n*Taxa de Entrega:* ${formatBRL(delivery)}`;
+            message += `\n*TOTAL: ${formatBRL(grandTotal)}*`;
 
             const encodedMessage = encodeURIComponent(message);
             const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
